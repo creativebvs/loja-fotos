@@ -66,12 +66,6 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (!customerEmail || !customerEmail.includes("@")) {
-      return NextResponse.json(
-        { message: "Informe um e-mail válido." },
-        { status: 400 }
-      );
-    }
     if (!customerWhatsapp || customerWhatsapp.replace(/\D/g, "").length < 10) {
       return NextResponse.json(
         { message: "Informe um WhatsApp válido com DDD." },

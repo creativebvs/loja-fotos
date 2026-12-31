@@ -30,7 +30,6 @@ export function CheckoutPixModal({
 }: CheckoutPixModalProps) {
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
-  const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,10 +76,6 @@ export function CheckoutPixModal({
       setError("Por favor, informe um número de WhatsApp válido com DDD.");
       return;
     }
-    if (!email.trim() || !email.includes("@")) {
-      setError("Por favor, informe um e-mail válido.");
-      return;
-    }
 
     try {
       setSubmitting(true);
@@ -91,7 +86,6 @@ export function CheckoutPixModal({
           eventId: event.id,
           customerName: name.trim(),
           customerWhatsapp: whatsapp.trim(),
-          customerEmail: email.trim(),
           photoIds: selectedPhotos.map((p) => p.id),
           isFullPackage: pricing.isFullPackageBest,
         }),
@@ -224,25 +218,6 @@ export function CheckoutPixModal({
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   placeholder="(91) 99999-9999"
-                  className="h-12 w-full border border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus:border-[#0f2429]"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="guest-email"
-                  className="mb-1.5 block text-sm font-semibold text-[#0F172A]"
-                >
-                  E-mail
-                </label>
-                <input
-                  id="guest-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="seuemail@exemplo.com"
                   className="h-12 w-full border border-[#CBD5E1] bg-white px-3.5 text-base text-[#0F172A] placeholder:text-[#64748B] focus:border-[#0f2429]"
                 />
               </div>

@@ -57,7 +57,7 @@ export type CreateCheckoutLinkInput = {
   totalAmount: number;
   description: string;
   customerName: string;
-  customerEmail: string;
+  customerEmail?: string;
   customerWhatsapp: string;
   siteUrl: string;
 };
@@ -100,7 +100,9 @@ export async function createInfinitePayCheckoutLink(
     ],
     customer: {
       name: input.customerName.trim(),
-      email: input.customerEmail.trim(),
+      ...(input.customerEmail?.trim()
+        ? { email: input.customerEmail.trim() }
+        : {}),
       ...(phoneE164 ? { phone_number: phoneE164 } : {}),
     },
     redirect_url: redirectUrl,

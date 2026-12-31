@@ -884,9 +884,11 @@ export function AdminDashboardClient({
                       <p className="font-semibold text-[#0F172A]">
                         {ord.customer_name}
                       </p>
-                      <p className="text-xs text-[#475569]">
-                        {ord.customer_email}
-                      </p>
+                      {ord.customer_email && (
+                        <p className="text-xs text-[#475569]">
+                          {ord.customer_email}
+                        </p>
+                      )}
                     </td>
                     <td className="tabular-nums px-4 py-3 text-[#0F172A]">
                       {ord.customer_whatsapp}
