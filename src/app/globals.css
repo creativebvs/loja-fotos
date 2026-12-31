@@ -1,31 +1,58 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #faf8f5;
-  --color-foreground: #151414;
+  --color-brand-bg: #0f2429;
+  --color-brand-footer: #0a181c;
+  --color-brand-card: #142e34;
+  --color-brand-border: #214750;
+  --color-brand-border-hover: #2c5d68;
+  --color-brand-gold: #ffb730;
+  --color-brand-gold-hover: #e5a122;
+  --color-brand-gold-ink: #0a1a1e;
+  --color-brand-text: #f4f7f6;
+  --color-brand-muted: #8ba2a7;
+
   --color-surface: #ffffff;
-  --color-border-soft: #eae5dc;
-  --color-muted: #66615a;
-  --color-ink: #18181b;
-  --color-gold: #b88b3e;
-  --color-gold-hover: #a17730;
-  --color-gold-soft: #f5efe4;
-  --font-sans: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
-  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
+  --color-surface-soft: #f8fafc;
+  --color-surface-border: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-ink-muted: #475569;
+
+  --font-display: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
 
 html {
-  background-color: #faf8f5;
-  color: #151414;
+  background-color: #ffffff;
+  color: #0f172a;
   scroll-behavior: smooth;
 }
 
 body {
-  background-color: #faf8f5;
-  color: #151414;
+  background-color: #ffffff;
+  color: #0f172a;
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid #ffb730;
+  outline-offset: 2px;
 }
 
 .protected-media {

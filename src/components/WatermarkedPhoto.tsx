@@ -1,25 +1,19 @@
 "use client";
 
-import type { EventPhoto } from "@/lib/types";
+import type { PublicPhoto } from "@/lib/types";
 
 type WatermarkedPhotoProps = {
-  photo: EventPhoto;
+  photo: PublicPhoto;
   className?: string;
   imgClassName?: string;
   showWatermarkOverlay?: boolean;
 };
 
-/**
- * Renderiza a prévia da foto com proteção contra clique direito/arrastar
- * e marca d'água diagonal translúcida "CREATIVE MARKETING DIGITAL".
- * Para fotos enviadas pelo painel /admin (já com marca d'água gravada nos pixels),
- * mantém um overlay bem sutil adicional apenas como reforço visual.
- */
 export function WatermarkedPhoto({
   photo,
   className = "",
   imgClassName = "",
-  showWatermarkOverlay = true,
+  showWatermarkOverlay = false,
 }: WatermarkedPhotoProps) {
   const prevent = (e: React.SyntheticEvent) => {
     e.preventDefault();
@@ -27,39 +21,37 @@ export function WatermarkedPhoto({
 
   return (
     <div
-      className={`protected-media relative overflow-hidden bg-[#18181B] ${className}`}
+      className={`protected-media relative overflow-hidden bg-[#0f2429] ${className}`}
       onContextMenu={prevent}
       onDragStart={prevent}
     >
       <img
-        src={photo.previewUrl}
-        alt={`Foto ${photo.number} — ${photo.title}`}
+        src={photo.preview_url}
+        alt={photo.filename}
+        loading="lazy"
         draggable={false}
         onContextMenu={prevent}
         onDragStart={prevent}
-        className={`h-full w-full object-cover select-none ${imgClassName}`}
+        className={`h-full w-full object-cover object-top select-none ${imgClassName}`}
       />
 
-      {showWatermarkOverlay && !photo.hasBakedWatermark && (
+      {showWatermarkOverlay && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 overflow-hidden select-none"
         >
-          <div className="absolute -inset-1/2 flex rotate-[-30deg] flex-col items-center justify-center gap-7 sm:gap-9">
-            {Array.from({ length: 7 }).map((_, rowIdx) => (
+          <div className="absolute -inset-1/2 flex rotate-[-28deg] flex-col items-center justify-center gap-12 pt-16">
+            {Array.from({ length: 6 }).map((_, rowIdx) => (
               <div
                 key={rowIdx}
-                className={`flex items-center gap-8 whitespace-nowrap ${
-                  rowIdx % 2 === 0 ? "-translate-x-6" : "translate-x-8"
+                className={`flex items-center gap-10 whitespace-nowrap ${
+                  rowIdx % 2 === 0 ? "-translate-x-8" : "translate-x-8"
                 }`}
               >
-                {Array.from({ length: 4 }).map((__, colIdx) => (
+                {Array.from({ length: 3 }).map((__, colIdx) => (
                   <span
                     key={colIdx}
-                    className="text-[10px] font-bold tracking-[0.22em] text-white/38 uppercase sm:text-[11px]"
-                    style={{
-                      textShadow: "0 1px 4px rgba(0, 0, 0, 0.35)",
-                    }}
+                    className="text-xs font-bold tracking-[0.18em] text-white/25 uppercase"
                   >
                     CREATIVE MARKETING DIGITAL
                   </span>

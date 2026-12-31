@@ -1,7 +1,16 @@
-import type { PhotoEvent, PriceTier, PricingSummary } from "./types";
+import type { PricingCalculation } from "./types";
+
+export type EventPricingConfig = {
+  price_single: number;
+  price_tier5: number;
+  price_tier10: number;
+  price_full_package: number;
+  totalPhotos: number;
+};
 
 export function formatBRL(value: number): string {
-  return value.toLocaleString("pt-BR", {
+  const num = Number.isFinite(value) ? value : 0;
+  return num.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
@@ -9,7 +18,8 @@ export function formatBRL(value: number): string {
 
 export function formatDateBR(isoDate: string): string {
   if (!isoDate) return "";
-  const parts = isoDate.split("-");
+  const clean = isoDate.slice(0, 10);
+  const parts = clean.split("-");
   if (parts.length !== 3) return isoDate;
   const [year, month, day] = parts;
   return `${day}/${month}/${year}`;
@@ -25,77 +35,73 @@ export function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function sortTiers(tiers: PriceTier[]): PriceTier[] {
-  return [...tiers]
-    .filter((t) => t.minQty > 0 && t.unitPrice > 0)
-    .sort((a, b) => a.minQty - b.minQty);
-}
-
-export function getLowestUnitPrice(event: PhotoEvent): number {
-  const validTiers = sortTiers(event.tiers);
-  const candidates = [event.unitPrice, ...validTiers.map((t) => t.unitPrice)];
-  if (event.photos.length > 0 && event.fullPackagePrice > 0) {
-    candidates.push(event.fullPackagePrice / event.photos.length);
+export function getLowestUnitPrice(config: {
+  price_single: number;
+  price_tier5: number;
+  price_tier10: number;
+  price_full_package: number;
+  totalPhotos?: number;
+}): number {
+  const values = [config.price_single, config.price_tier5, config.price_tier10]
+    .map((v) => Number(v))
+    .filter((v) => v > 0);
+  if (config.totalPhotos && config.totalPhotos > 0 && config.price_full_package > 0) {
+    values.push(Number(config.price_full_package) / config.totalPhotos);
   }
-  return Math.min(...candidates.filter((v) => v > 0));
+  return values.length > 0 ? Math.min(...values) : Number(config.price_single) || 15;
 }
 
-export function calculatePricing(
-  event: PhotoEvent,
+export function calculateEventPricing(
+  config: EventPricingConfig,
   selectedCount: number,
   forceFullPackage = false
-): PricingSummary {
-  const totalPhotos = event.photos.length;
-  const sortedTiers = sortTiers(event.tiers);
-  const baseUnitPrice = event.unitPrice;
-  const quantity = forceFullPackage ? totalPhotos : selectedCount;
+): PricingCalculation {
+  const baseUnit = Number(config.price_single) || 15;
+  const tier5 = Number(config.price_tier5) || baseUnit;
+  const tier10 = Number(config.price_tier10) || tier5;
+  const fullPkg = Number(config.price_full_package) || 0;
+  const totalPhotos = Math.max(0, config.totalPhotos);
 
-  if (quantity <= 0) {
-    const firstTier = sortedTiers[0] ?? null;
+  const quantity = forceFullPackage ? totalPhotos : Math.max(0, selectedCount);
+
+  if (quantity === 0) {
     return {
       quantity: 0,
-      baseUnitPrice,
-      appliedUnitPrice: baseUnitPrice,
+      baseUnitPrice: baseUnit,
+      appliedUnitPrice: baseUnit,
       subtotal: 0,
       tierTotal: 0,
       finalTotal: 0,
-      isFullPackageBest: false,
-      isFullPackageSelected: false,
       savings: 0,
-      activeTier: null,
-      nextTier: firstTier,
-      missingForNextTier: firstTier ? firstTier.minQty : 0,
-      progressPercent: 0,
-      incentiveText: firstTier
-        ? `Selecione ${firstTier.minQty} fotos para pagar ${formatBRL(firstTier.unitPrice)} em cada!`
-        : "Selecione suas fotos favoritas para continuar.",
+      isFullPackageBest: false,
       shouldRecommendFullPackage: false,
+      progressPercent: 0,
+      missingForNextTier: 5,
+      incentiveText: `Selecione 5 fotos para pagar ${formatBRL(tier5)} cada.`,
+      activeTierLabel: null,
     };
   }
 
-  let activeTier: PriceTier | null = null;
-  let nextTier: PriceTier | null = null;
+  let appliedUnitPrice = baseUnit;
+  let activeTierLabel: string | null = null;
 
-  for (const tier of sortedTiers) {
-    if (quantity >= tier.minQty) {
-      activeTier = tier;
-    } else if (!nextTier) {
-      nextTier = tier;
-    }
+  if (quantity >= 10 && tier10 > 0) {
+    appliedUnitPrice = tier10;
+    activeTierLabel = "Faixa 10+ fotos";
+  } else if (quantity >= 5 && tier5 > 0) {
+    appliedUnitPrice = tier5;
+    activeTierLabel = "Faixa 5 a 9 fotos";
   }
 
-  const appliedUnitPrice = activeTier ? activeTier.unitPrice : baseUnitPrice;
-  const subtotal = quantity * baseUnitPrice;
+  const subtotal = quantity * baseUnit;
   const tierTotal = quantity * appliedUnitPrice;
+  const hasFullPackage = fullPkg > 0 && totalPhotos > 0;
 
-  const hasFullPackage = event.fullPackagePrice > 0 && totalPhotos > 0;
   const isFullPackageBest =
     hasFullPackage &&
-    (forceFullPackage ||
-      quantity === totalPhotos ||
-      tierTotal >= event.fullPackagePrice);
+    (forceFullPackage || quantity >= totalPhotos || tierTotal >= fullPkg);
 
-  const finalTotal = isFullPackageBest ? event.fullPackagePrice : tierTotal;
+  const finalTotal = isFullPackageBest ? fullPkg : tierTotal;
   const effectiveUnitPrice =
     isFullPackageBest && quantity > 0 ? finalTotal / quantity : appliedUnitPrice;
   const savings = Math.max(0, subtotal - finalTotal);
@@ -104,7 +110,7 @@ export function calculatePricing(
     hasFullPackage &&
     !forceFullPackage &&
     quantity < totalPhotos &&
-    tierTotal >= event.fullPackagePrice * 0.75;
+    tierTotal >= fullPkg * 0.8;
 
   let progressPercent = 100;
   let missingForNextTier = 0;
@@ -114,49 +120,45 @@ export function calculatePricing(
     progressPercent = 100;
     incentiveText =
       quantity < totalPhotos
-        ? `Pelo mesmo valor (${formatBRL(event.fullPackagePrice)}), leve todas as ${totalPhotos} fotos do evento!`
-        : `Pacote completo ativado! Você economiza ${formatBRL(savings)}.`;
-  } else if (nextTier) {
-    missingForNextTier = nextTier.minQty - quantity;
-    const prevMin = activeTier ? activeTier.minQty : 0;
-    const span = Math.max(1, nextTier.minQty - prevMin);
-    progressPercent = Math.min(
-      99,
-      Math.max(8, Math.round(((quantity - prevMin) / span) * 100))
-    );
+        ? `Melhor preço: leve todas as ${totalPhotos} fotos por ${formatBRL(fullPkg)}.`
+        : `Pacote completo aplicado! Economia de ${formatBRL(savings)}.`;
+  } else if (quantity < 5 && tier5 < baseUnit) {
+    missingForNextTier = 5 - quantity;
+    progressPercent = Math.max(12, Math.round((quantity / 5) * 100));
     incentiveText =
       missingForNextTier === 1
-        ? `Falta 1 foto para pagar ${formatBRL(nextTier.unitPrice)} em cada!`
-        : `Faltam ${missingForNextTier} fotos para pagar ${formatBRL(nextTier.unitPrice)} em cada!`;
-  } else if (hasFullPackage && quantity < totalPhotos) {
-    const diff = event.fullPackagePrice - tierTotal;
-    progressPercent = Math.min(
-      95,
-      Math.round((tierTotal / event.fullPackagePrice) * 100)
-    );
-    incentiveText = `Por apenas mais ${formatBRL(diff)}, leve o Pacote Completo com todas as ${totalPhotos} fotos!`;
+        ? `Falta 1 foto para pagar ${formatBRL(tier5)} cada.`
+        : `Faltam ${missingForNextTier} fotos para pagar ${formatBRL(tier5)} cada.`;
+  } else if (quantity < 10 && tier10 < appliedUnitPrice) {
+    missingForNextTier = 10 - quantity;
+    progressPercent = Math.max(15, Math.round(((quantity - 5) / 5) * 100));
+    incentiveText =
+      missingForNextTier === 1
+        ? `Falta 1 foto para pagar ${formatBRL(tier10)} cada.`
+        : `Faltam ${missingForNextTier} fotos para pagar ${formatBRL(tier10)} cada.`;
+  } else if (shouldRecommendFullPackage) {
+    progressPercent = Math.min(98, Math.round((tierTotal / fullPkg) * 100));
+    incentiveText = `Por mais ${formatBRL(fullPkg - tierTotal)}, leve o Pacote Completo (${totalPhotos} fotos).`;
   } else {
     progressPercent = 100;
-    incentiveText = activeTier
-      ? `Melhor faixa aplicada: ${formatBRL(activeTier.unitPrice)} por foto!`
-      : "Ótima escolha! Suas fotos estão prontas.";
+    incentiveText = activeTierLabel
+      ? `${activeTierLabel} aplicada: ${formatBRL(appliedUnitPrice)} por foto.`
+      : "Ótima escolha!";
   }
 
   return {
     quantity,
-    baseUnitPrice,
+    baseUnitPrice: baseUnit,
     appliedUnitPrice: effectiveUnitPrice,
     subtotal,
     tierTotal,
     finalTotal,
-    isFullPackageBest,
-    isFullPackageSelected: forceFullPackage || quantity === totalPhotos,
     savings,
-    activeTier,
-    nextTier,
-    missingForNextTier,
-    progressPercent,
-    incentiveText,
+    isFullPackageBest,
     shouldRecommendFullPackage,
+    progressPercent,
+    missingForNextTier,
+    incentiveText,
+    activeTierLabel,
   };
 }

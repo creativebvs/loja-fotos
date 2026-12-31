@@ -1,26 +1,25 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
-import { StoreProvider } from "@/components/StoreProvider";
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-playfair",
-  display: "swap",
-});
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
   variable: "--font-plus-jakarta",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-inter",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Creative Fotos | Creative Marketing Digital — Breves, PA",
   description:
-    "Galeria oficial de venda de fotos de eventos da Creative Marketing Digital em Breves, PA. Escolha suas fotos e receba em alta qualidade após pagamento via Pix.",
+    "Venda online de fotos digitais de eventos em alta resolução da Creative Marketing Digital em Breves, PA. Entrega imediata após pagamento via Pix.",
 };
 
 export default function RootLayout({
@@ -31,10 +30,10 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${playfair.variable} ${plusJakarta.variable}`}
+      className={`${plusJakarta.variable} ${inter.variable}`}
     >
-      <body className="min-h-screen bg-[#FAF8F5] text-[#151414] antialiased">
-        <StoreProvider>{children}</StoreProvider>
+      <body className="min-h-screen bg-[#FFFFFF] text-[#0F172A] antialiased">
+        {children}
       </body>
     </html>
   );
