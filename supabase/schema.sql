@@ -119,3 +119,9 @@ create policy "photos_public_read_published"
 -- orders e order_items ficam sem policy pública (acesso apenas via service_role no servidor)
 drop policy if exists "orders_no_public_access" on public.orders;
 drop policy if exists "order_items_no_public_access" on public.order_items;
+
+-- Permissões explícitas de tabela para service_role (necessário com chaves sb_secret_) e leitura pública
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on table public.events, public.photos, public.orders, public.order_items to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant select on table public.events, public.photos to anon, authenticated;
